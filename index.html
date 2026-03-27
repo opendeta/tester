@@ -3,103 +3,269 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Axiom Browser Tester</title>
+    <title>Axiom Bot Validator & Tracker</title>
     <style>
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f4f7f6;
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f0f2f5;
             display: flex;
             justify-content: center;
             align-items: center;
             height: 100vh;
             margin: 0;
+            overflow: hidden;
         }
+
+        /* --- স্ট্যাটস প্যানেল (উপর থেকে নামবে) --- */
+        .stats-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: #333;
+            color: #fff;
+            text-align: center;
+            padding: 25px 0;
+            transform: translateY(-100%);
+            transition: transform 0.4s ease-in-out;
+            z-index: 999;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border-bottom-left-radius: 15px;
+            border-bottom-right-radius: 15px;
+        }
+        .stats-panel.show {
+            transform: translateY(0);
+        }
+        .stat-count-text {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4CAF50;
+            margin-bottom: 5px;
+        }
+        .stat-details-text {
+            font-size: 15px;
+            color: #ccc;
+        }
+
+        /* --- ইনফো বাটন (ডানদিকের কোণায়) --- */
+        .info-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 38px;
+            height: 38px;
+            background-color: #2b2b2b;
+            border: 2px solid #888;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-family: 'Times New Roman', serif;
+            font-size: 22px;
+            font-style: italic;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: 0.2s;
+        }
+        .info-btn:active {
+            transform: scale(0.9);
+            background-color: #444;
+        }
+
+        /* --- আগের ফর্মের ডিজাইন --- */
         .card {
             background: white;
-            padding: 30px;
-            border-radius: 15px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.12);
             width: 90%;
-            max-width: 400px;
+            max-width: 380px;
             text-align: center;
+            position: relative;
         }
-        h2 {
-            color: #333;
-            margin-bottom: 25px;
-        }
+        h2 { color: #1c1e21; margin-bottom: 20px; font-size: 22px; }
+        label { display: block; margin-bottom: 10px; font-weight: bold; color: #555; }
+        
         input {
             width: 100%;
             padding: 12px;
-            margin: 10px 0;
+            margin: 8px 0;
             border: 1px solid #ddd;
             border-radius: 8px;
             box-sizing: border-box;
-            outline: none;
+            font-size: 15px;
+            transition: border-color 0.3s;
         }
-        input:focus {
-            border-color: #2196F3;
+        input:invalid { border-color: #ff4d4d; }
+
+        .age-container {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
         }
-        /* CardView Style Button */
+        .age-container input {
+            width: 30%;
+            text-align: center;
+        }
+
         .btn-next {
             background-color: #2196F3;
             color: white;
-            padding: 15px;
-            border-radius: 10px;
+            padding: 14px;
+            border-radius: 12px;
             cursor: pointer;
             font-weight: bold;
             margin-top: 20px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            transition: transform 0.2s;
             border: none;
             width: 100%;
-            display: block;
+            font-size: 16px;
         }
-        .btn-next:active {
-            transform: scale(0.98);
-        }
-        .screen {
+
+        .screen { display: none; }
+        .active { display: block; }
+
+        #done-overlay {
             display: none;
-        }
-        .active {
-            display: block;
-        }
-        .success-msg {
             color: #4CAF50;
-            font-size: 22px;
+            font-size: 30px;
             font-weight: bold;
+            animation: fadeInOut 0.8s ease-in-out;
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: scale(0.5); }
+            50% { opacity: 1; transform: scale(1.1); }
+            100% { opacity: 0; transform: scale(1); }
         }
     </style>
 </head>
 <body>
 
-    <div class="card">
-        <h2>Axiom Browser Tester</h2>
+    <div id="stats-panel" class="stats-panel">
+        <div id="stat-count" class="stat-count-text">0 Account Created</div>
+        <div id="stat-details" class="stat-details-text">0 accounts are created in 0s Time</div>
+    </div>
 
+    <div class="info-btn" onclick="toggleStats()">i</div>
+
+    <div class="card">
         <div id="screen1" class="screen active">
-            <input type="text" id="fname" placeholder="Write Your First Name…">
-            <input type="text" id="lname" placeholder="Write Your Last Name…">
-            <button class="btn-next" onclick="nextScreen(2)">Next</button>
+            <h2>Axiom Browser Tester</h2>
+            <input type="text" id="fname" placeholder="Write Your First Name…" required>
+            <input type="text" id="lname" placeholder="Write Your Last Name…" required>
+            <button class="btn-next" onclick="validateAndNext(1, 2)">Next</button>
         </div>
 
         <div id="screen2" class="screen">
-            <input type="text" id="cname" placeholder="Write Your Company Name…">
-            <input type="password" id="pass" placeholder="Enter Password">
-            <button class="btn-next" onclick="nextScreen(3)">Next</button>
+            <label>Your Age</label>
+            <div class="age-container">
+                <input type="number" id="day" placeholder="Day" required>
+                <input type="number" id="month" placeholder="Month" required>
+                <input type="number" id="year" placeholder="Year" required>
+            </div>
+            <button class="btn-next" onclick="validateAndNext(2, 3)">Next</button>
         </div>
 
         <div id="screen3" class="screen">
-            <p class="success-msg">The bot worked successfully!</p>
-            <button class="btn-next" style="background-color: #757575;" onclick="location.reload()">Reset Test</button>
+            <input type="email" id="email" placeholder="Enter Your E-mail…" required>
+            <button class="btn-next" onclick="validateAndNext(3, 4)">Next</button>
         </div>
+
+        <div id="screen4" class="screen">
+            <input type="password" id="pass" placeholder="Enter Password…" required>
+            <button class="btn-next" onclick="validateAndNext(4, 'done')">Next</button>
+        </div>
+
+        <div id="done-overlay">Done!</div>
     </div>
 
     <script>
-        function nextScreen(screenNum) {
-            // আগের সব স্ক্রিন হাইড করা
+        // ট্র্যাকিং ভেরিয়েবল
+        let accountCount = 0;
+        let startTime = Date.now();
+        let timerInterval;
+
+        // সময় ক্যালকুলেট করার ফাংশন
+        function getFormattedTime() {
+            let elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
+            let m = Math.floor(elapsedSeconds / 60);
+            let s = elapsedSeconds % 60;
+            return m > 0 ? `${m}m ${s}s` : `${s}s`;
+        }
+
+        // প্যানেলের টেক্সট আপডেট করার ফাংশন
+        function updateStatsText() {
+            document.getElementById('stat-count').innerText = `${accountCount} Account Created`;
+            document.getElementById('stat-details').innerText = `${accountCount} accounts are created in ${getFormattedTime()} Time`;
+        }
+
+        // ইনফো বাটনে চাপ দিলে প্যানেল দেখানো/লুকানো
+        function toggleStats() {
+            const panel = document.getElementById('stats-panel');
+            if (panel.classList.contains('show')) {
+                // প্যানেল হাইড করা
+                panel.classList.remove('show');
+                clearInterval(timerInterval); // লাইভ টাইমার বন্ধ
+            } else {
+                // প্যানেল শো করা
+                updateStatsText(); 
+                panel.classList.add('show');
+                timerInterval = setInterval(updateStatsText, 1000); // প্রতি সেকেন্ডে লাইভ সময় আপডেট
+            }
+        }
+
+        // ফর্ম ভ্যালিডেশন
+        function validateAndNext(currentScreen, nextScreenNum) {
+            const currentDiv = document.getElementById('screen' + currentScreen);
+            const inputs = currentDiv.querySelectorAll('input');
+            let allFilled = true;
+
+            inputs.forEach(input => {
+                if (input.value.trim() === "") {
+                    allFilled = false;
+                    input.style.borderColor = "red";
+                } else {
+                    input.style.borderColor = "#ddd";
+                }
+            });
+
+            if (allFilled) {
+                if (nextScreenNum === 'done') {
+                    showDone();
+                } else {
+                    goToScreen(nextScreenNum);
+                }
+            }
+        }
+
+        function goToScreen(screenNum) {
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-            
-            // নতুন স্ক্রিন দেখানো
             document.getElementById('screen' + screenNum).classList.add('active');
+        }
+
+        function showDone() {
+            document.getElementById('screen4').classList.remove('active');
+            const doneBox = document.getElementById('done-overlay');
+            doneBox.style.display = 'block';
+
+            // একাউন্ট কাউন্ট বৃদ্ধি
+            accountCount++;
+            
+            // যদি প্যানেল খোলা থাকে, তবে ডাটা সাথে সাথে আপডেট হবে
+            if(document.getElementById('stats-panel').classList.contains('show')) {
+                updateStatsText();
+            }
+
+            setTimeout(() => {
+                doneBox.style.display = 'none';
+                document.querySelectorAll('input').forEach(input => {
+                    input.value = '';
+                    input.style.borderColor = "#ddd";
+                });
+                goToScreen(1);
+            }, 850);
         }
     </script>
 
